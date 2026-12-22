@@ -1,0 +1,182 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Vaultix | Expense Manager</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+
+<div class="layout">
+    <aside class="sidebar">
+        <div class="brand"><span>V</span> Vaultix</div>
+
+        <p class="nav-label">MENU</p>
+        <a href="{{ url_for('index') }}" class="nav-link active">▦ Dashboard</a>
+        <a href="{{ url_for('add_expense') }}" class="nav-link">＋ Add Expense</a>
+
+        <div class="sidebar-bottom">
+            <div class="profile-avatar">V</div>
+            <div>
+                <strong>My Account</strong>
+                <small>Personal Finance</small>
+            </div>
+        </div>
+    </aside>
+
+    <main class="main-content">
+        <header class="topbar">
+            <div>
+                <p class="eyebrow">OVERVIEW</p>
+                <h1>Dashboard</h1>
+                <p class="subtitle">Track and manage your expenses.</p>
+            </div>
+            <a href="{{ url_for('add_expense') }}" class="primary-btn">＋ Add Expense</a>
+        </header>
+
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% for category, message in messages %}
+                <div class="alert {{ category }}">{{ message }}</div>
+            {% endfor %}
+        {% endwith %}
+
+        <section class="stats-grid">
+            <div class="stat-card">
+                <div class="stat-icon purple">₹</div>
+                <p>Total Expenses</p>
+                <h2>₹{{ "%.2f"|format(total) }}</h2>
+                <small>All recorded expenses</small>
+            </div>
+
+            <div class="stat-card">
+                <div class="stat-icon blue">▤</div>
+                <p>Total Transactions</p>
+                <h2>{{ count }}</h2>
+                <small>Recorded transactions</small>
+            </div>
+
+            <div class="stat-card">
+                <div class="stat-icon orange">◈</div>
+                <p>Categories</p>
+                <h2>{{ categories|length }}</h2>
+                <small>Expense categories used</small>
+            </div>
+        </section>
+
+        <section class="content-grid">
+            <div class="panel transactions-panel">
+                <div class="panel-heading">
+                    <div>
+                        <h3>Recent Transactions</h3>
+                        <p>Your latest expense records</p>
+                    </div>
+                </div>
+
+                <form class="filter-bar" method="GET">
+                    <input type="text" name="search" placeholder="Search expenses..." value="{{ search }}">
+                    <select name="category">
+                        <option value="">All Categories</option>
+                        {% for cat in ['Food', 'Shopping', 'Transport', 'Bills', 'Entertainment', 'Health', 'Other'] %}
+                            <option value="{{ cat }}" {% if selected_category == cat %}selected{% endif %}>{{ cat }}</option>
+                        {% endfor %}
+                    </select>
+                    <button type="submit" class="filter-btn">Filter</button>
+                </form>
+
+                <div class="table-wrapper">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>EXPENSE</th>
+                                <th>CATEGORY</th>
+                                <th>DATE</th>
+                                <th>AMOUNT</th>
+                                <th>ACTION</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for expense in expenses %}
+                            <tr>
+                                <td><strong>{{ expense.title }}</strong></td>
+                                <td><span class="category-tag">{{ expense.category }}</span></td>
+                                <td>{{ expense.expense_date }}</td>
+                                <td class="amount">₹{{ "%.2f"|format(expense.amount) }}</td>
+                                <td>
+                                    <div class="actions">
+                                        <a href="{{ url_for('edit_expense', expense_id=expense.id) }}" class="edit-btn">Edit</a>
+                                        <form method="POST" action="{{ url_for('delete_expense', expense_id=expense.id) }}" onsubmit="return confirm('Delete this expense?')">
+                                            <button class="delete-btn" type="submit">Delete</button>
+                                        </form>
+                                    </div>
+                                </td>
+                            </tr>
+                            {% else %}
+                            <tr>
+                                <td colspan="5" class="empty-state">
+                                    <div>▤</div>
+                                    <strong>No expenses found</strong>
+                                    <p>Add your first expense to get started.</p>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div class="panel category-panel">
+                <h3>Category Breakdown</h3>
+                <p>Your spending by category</p>
+                <div class="chart-container">
+                    <canvas id="categoryChart"></canvas>
+                </div>
+                <div class="category-list">
+                    {% for cat in categories %}
+                    <div class="category-row">
+                        <span>{{ cat.category }}</span>
+                        <strong>₹{{ "%.2f"|format(cat.total) }}</strong>
+                    </div>
+                    {% else %}
+                    <p class="empty-message">No category data yet.</p>
+                    {% endfor %}
+                </div>
+            </div>
+        </section>
+        <footer>© 2026 Vaultix. Smart Expense Management.</footer>
+    </main>
+</div>
+
+<script>
+const categoryLabels = {{ categories | map(attribute='category') | list | tojson }};
+const categoryValues = {{ categories | map(attribute='total') | list | tojson }};
+
+if (categoryLabels.length) {
+    new Chart(document.getElementById('categoryChart'), {
+        type: 'doughnut',
+        data: {
+            labels: categoryLabels,
+            datasets: [{
+                data: categoryValues,
+                backgroundColor: ['#8B5CF6', '#60A5FA', '#F59E0B', '#10B981', '#EC4899', '#F97316', '#64748B'],
+                borderWidth: 0
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: {
+                    position: 'bottom',
+                    labels: { usePointStyle: true, padding: 16 }
+                }
+            },
+            cutout: '70%'
+        }
+    });
+}
+</script>
+</body>
+</html>

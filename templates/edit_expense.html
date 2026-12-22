@@ -1,0 +1,227 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Vaultix | Edit Expense</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+
+    <style>
+        .expense-form {
+            max-width: 650px;
+            margin: 40px auto;
+            padding: 35px;
+            background: white;
+            border-radius: 18px;
+            box-shadow: 0 8px 30px rgba(0,0,0,0.06);
+        }
+
+        .expense-form h2 {
+            font-size: 28px;
+            margin-bottom: 25px;
+        }
+
+        .form-group {
+            margin-bottom: 22px;
+        }
+
+        .form-group label {
+            display: block;
+            font-size: 16px;
+            font-weight: 700;
+            margin-bottom: 10px;
+        }
+
+        .form-group input {
+            width: 100%;
+            box-sizing: border-box;
+            padding: 16px;
+            border: 1px solid #ddd;
+            border-radius: 10px;
+            font-size: 18px;
+            outline: none;
+        }
+
+        .custom-dropdown {
+            position: relative;
+            width: 100%;
+        }
+
+        .dropdown-toggle {
+            width: 100%;
+            min-height: 60px;
+            padding: 15px 18px;
+            background: white;
+            border: 1px solid #ddd;
+            border-radius: 10px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 20px;
+            font-weight: 700;
+            cursor: pointer;
+            color: #292524;
+        }
+
+        .dropdown-options {
+            display: none;
+            position: absolute;
+            top: calc(100% + 6px);
+            left: 0;
+            width: 100%;
+            background: white;
+            border: 1px solid #ddd;
+            border-radius: 10px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.12);
+            z-index: 1000;
+            overflow: hidden;
+        }
+
+        .custom-dropdown.open .dropdown-options {
+            display: block;
+        }
+
+        .dropdown-options button {
+            display: block;
+            width: 100%;
+            padding: 17px 18px;
+            border: none;
+            background: white;
+            text-align: left;
+            font-size: 20px;
+            font-weight: 600;
+            cursor: pointer;
+            color: #292524;
+        }
+
+        .dropdown-options button:hover {
+            background: #fff0e3;
+            color: #ea580c;
+        }
+
+        .form-actions {
+            display: flex;
+            gap: 12px;
+            margin-top: 28px;
+        }
+
+        .save-btn, .cancel-btn {
+            padding: 15px 24px;
+            border-radius: 10px;
+            text-decoration: none;
+            font-size: 16px;
+            font-weight: 700;
+            cursor: pointer;
+            border: none;
+        }
+
+        .save-btn {
+            background: #f97316;
+            color: white;
+        }
+
+        .cancel-btn {
+            background: #f1f1f1;
+            color: #333;
+        }
+
+        @media (max-width: 600px) {
+            .expense-form {
+                margin: 20px 12px;
+                padding: 22px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="expense-form">
+    <h2>Edit Expense</h2>
+
+    <form method="POST" action="{{ url_for('edit_expense', expense_id=expense.id) }}">
+
+        <div class="form-group">
+            <label>Expense Title</label>
+            <input type="text" name="title"
+                   value="{{ expense.title }}" required>
+        </div>
+
+        <div class="form-group">
+            <label>Category</label>
+
+            <div class="custom-dropdown" data-dropdown>
+                <input type="hidden" name="category"
+                       value="{{ expense.category }}" required>
+
+                <button type="button" class="dropdown-toggle">
+                    <span>{{ expense.category }}</span>
+                    <span>⌄</span>
+                </button>
+
+                <div class="dropdown-options">
+                    {% for cat in ['Food', 'Shopping', 'Transport', 'Bills', 'Entertainment', 'Health', 'Other'] %}
+                    <button type="button" data-value="{{ cat }}">
+                        {{ cat }}
+                    </button>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+
+        <div class="form-group">
+            <label>Amount (₹)</label>
+            <input type="number" name="amount"
+                   value="{{ expense.amount }}" min="0.01"
+                   step="0.01" required>
+        </div>
+
+        <div class="form-group">
+            <label>Expense Date</label>
+            <input type="date" name="expense_date"
+                   value="{{ expense.expense_date }}" required>
+        </div>
+
+        <div class="form-actions">
+            <button type="submit" class="save-btn">Update Expense</button>
+            <a href="{{ url_for('index') }}" class="cancel-btn">Cancel</a>
+        </div>
+
+    </form>
+</div>
+
+<script>
+document.querySelectorAll('[data-dropdown]').forEach(dropdown => {
+    const toggle = dropdown.querySelector('.dropdown-toggle');
+    const hiddenInput = dropdown.querySelector('input[name="category"]');
+    const label = toggle.querySelector('span:first-child');
+
+    toggle.addEventListener('click', () => {
+        document.querySelectorAll('[data-dropdown]').forEach(other => {
+            if (other !== dropdown) other.classList.remove('open');
+        });
+
+        dropdown.classList.toggle('open');
+    });
+
+    dropdown.querySelectorAll('[data-value]').forEach(option => {
+        option.addEventListener('click', () => {
+            hiddenInput.value = option.dataset.value;
+            label.textContent = option.dataset.value;
+            dropdown.classList.remove('open');
+        });
+    });
+});
+
+document.addEventListener('click', event => {
+    document.querySelectorAll('[data-dropdown]').forEach(dropdown => {
+        if (!dropdown.contains(event.target)) {
+            dropdown.classList.remove('open');
+        }
+    });
+});
+</script>
+
+</body>
+</html>
